@@ -17,7 +17,7 @@ namespace UI
 
         private void Form1_Load(object? sender, EventArgs e)
         {
-            OsveziTimoveIIgrace();
+            OsveziSve();
         }
 
         private void btnDodajTim_Click(object? sender, EventArgs e)
@@ -30,7 +30,7 @@ namespace UI
             }
 
             txtNoviTim.Clear();
-            OsveziTimoveIIgrace();
+            OsveziSve();
         }
 
         private void btnDodajIgraca_Click(object? sender, EventArgs e)
@@ -53,7 +53,7 @@ namespace UI
             txtNadimak.Clear();
             txtUloga.Clear();
             txtKda.Clear();
-            OsveziTimoveIIgrace();
+            OsveziSve();
         }
 
         private void txtPretraga_TextChanged(object? sender, EventArgs e)
@@ -61,9 +61,33 @@ namespace UI
             OsveziIgrace();
         }
 
-        private void btnGenGrupe_Click(object? sender, EventArgs e) { }
-        private void btnGenPlejof_Click(object? sender, EventArgs e) { }
-        private void btnSacuvajRez_Click(object? sender, EventArgs e) { }
+        private void btnGenGrupe_Click(object? sender, EventArgs e)
+        {
+            var res = _servis.GenerisiGrupnuFazu();
+            MessageBox.Show(res == "OK" ? "Grupna faza je uspešno generisana!" : res);
+            OsveziSve();
+        }
+
+        private void btnGenPlejof_Click(object? sender, EventArgs e)
+        {
+            var res = _servis.GenerisiPlejof();
+            MessageBox.Show(res == "OK" ? "Plej-of polufinala su uspešno generisana!" : res);
+            OsveziSve();
+        }
+
+        private void btnSacuvajRez_Click(object? sender, EventArgs e)
+        {
+            if (dgvMecevi.CurrentRow?.Cells["Id"].Value is not int id) return;
+
+            var res = _servis.UnesiRezultat(id, (int)numRezA.Value, (int)numRezB.Value);
+            if (res != "OK")
+            {
+                MessageBox.Show(res);
+                return;
+            }
+
+            OsveziSve();
+        }
 
         private void OsveziIgrace()
         {
@@ -72,12 +96,26 @@ namespace UI
                 .ToList();
         }
 
-        private void OsveziTimoveIIgrace()
+        private void OsveziSve()
         {
-            var timovi = _servis.VratiTimove();
+            var timovi = _servis.VratiSortiranuTabelu();
             cmbTimovi.DataSource = null;
             cmbTimovi.DataSource = timovi.Select(t => t.Naziv).ToList();
+
             OsveziIgrace();
+
+            dgvTabela.DataSource = timovi
+                .Select(t => new { t.Naziv, t.Pobede, t.Porazi, t.RazlikaRundi, t.Bodovi })
+                .ToList();
+
+            dgvMecevi.DataSource = _servis.VratiMeceve()
+                .Select(m => new { m.Id, m.TipMeca, m.TimA, m.RezultatA, m.RezultatB, m.TimB, m.Pobednik })
+                .ToList();
+
+            var mvp = _servis.VratiMVP();
+            lblMvp.Text = mvp != null
+                ? $"Trenutni MVP turnira: {mvp.Nadimak} ({mvp.NazivTima}) - KDA: {mvp.KDA:F2}"
+                : "Trenutni MVP turnira: Nema igrača.";
         }
     }
 }
