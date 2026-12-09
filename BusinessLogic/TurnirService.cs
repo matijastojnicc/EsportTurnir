@@ -103,6 +103,7 @@ namespace BusinessLogic
             mec.Odigran = true;
 
             PreracunajTabelu();
+            ProveriIGenerisiFinale();
             _repo.Sacuvaj(_baza);
             return "OK";
         }
@@ -148,5 +149,43 @@ namespace BusinessLogic
                 }
             }
         }
+
+        public string GenerisiPlejof()
+        {
+            if (_baza.Timovi.Count < 4) return "Potrebna su najmanje 4 tima za plej-of.";
+
+            _baza.Mecevi.RemoveAll(m => m is EliminacioniMec);
+            PreracunajTabelu();
+
+            var top4 = VratiSortiranuTabelu().Take(4).ToList();
+            int nextId = _baza.Mecevi.Any() ? _baza.Mecevi.Max(m => m.Id) + 1 : 1;
+
+            _baza.Mecevi.Add(new EliminacioniMec { Id = nextId++, TimA = top4[0].Naziv, TimB = top4[3].Naziv, Faza = "Polufinale 1" });
+            _baza.Mecevi.Add(new EliminacioniMec { Id = nextId++, TimA = top4[1].Naziv, TimB = top4[2].Naziv, Faza = "Polufinale 2" });
+
+            _repo.Sacuvaj(_baza);
+            return "OK";
+        }
+
+        private void ProveriIGenerisiFinale()
+        {
+            var pf1 = _baza.Mecevi.OfType<EliminacioniMec>().FirstOrDefault(m => m.Faza == "Polufinale 1");
+            var pf2 = _baza.Mecevi.OfType<EliminacioniMec>().FirstOrDefault(m => m.Faza == "Polufinale 2");
+            bool vecPostojiFinale = _baza.Mecevi.OfType<EliminacioniMec>().Any(m => m.Faza == "Finale");
+
+            if (pf1 != null && pf2 != null && pf1.Odigran && pf2.Odigran && !vecPostojiFinale)
+            {
+                int nextId = _baza.Mecevi.Max(m => m.Id) + 1;
+                _baza.Mecevi.Add(new EliminacioniMec
+                {
+                    Id = nextId,
+                    TimA = pf1.Pobednik,
+                    TimB = pf2.Pobednik,
+                    Faza = "Finale"
+                });
+            }
+        }
+
+        public Igrac? VratiMVP() => _baza.Timovi.SelectMany(t => t.Igraci).OrderByDescending(i => i.KDA).FirstOrDefault();
     }
 }
