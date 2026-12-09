@@ -130,6 +130,15 @@ namespace BusinessLogic
             if (rezA < 0 || rezB < 0)
                 return "Rezultat ne može biti negativan.";
 
+            if (rezA == rezB)
+                return "Meč ne može biti nerešen! Jedna ekipa mora imati više pobeda.";
+
+            if (rezA > 3 || rezB > 3)
+                return "Igra se do 3 dobijene — rezultat ne može biti veći od 3.";
+
+            if (rezA != 3 && rezB != 3)
+                return "Meč nije završen — pobednik mora imati tačno 3 dobijene (npr. 3:0, 3:1 ili 3:2).";
+
             mec.RezultatA = rezA;
             mec.RezultatB = rezB;
             mec.Odigran = true;
@@ -158,7 +167,7 @@ namespace BusinessLogic
                 t.RazlikaRundi = 0;
             }
 
-            foreach (var m in _baza.Mecevi.OfType<GrupniMec>().Where(x => x.Odigran))
+            foreach (var m in _baza.Mecevi.Where(x => x.Odigran))
             {
                 var timA = _baza.Timovi.FirstOrDefault(t => t.Naziv == m.TimA);
                 var timB = _baza.Timovi.FirstOrDefault(t => t.Naziv == m.TimB);
@@ -219,5 +228,12 @@ namespace BusinessLogic
         }
 
         public Igrac? VratiMVP() => _baza.Timovi.SelectMany(t => t.Igraci).OrderByDescending(i => i.KDA).FirstOrDefault();
+
+        public string? VratiSampiona()
+        {
+            var finale = _baza.Mecevi.OfType<EliminacioniMec>()
+                .FirstOrDefault(m => m.Faza == "Finale" && m.Odigran);
+            return finale?.Pobednik;
+        }
     }
 }
