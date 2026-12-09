@@ -30,6 +30,20 @@ namespace BusinessLogic
             return "OK";
         }
 
+        public string ObrisiTim(string nazivTima)
+        {
+            if (string.IsNullOrWhiteSpace(nazivTima)) return "Nije izabran nijedan tim.";
+
+            var tim = _baza.Timovi.FirstOrDefault(t => t.Naziv == nazivTima);
+            if (tim == null) return "Izabrani tim ne postoji.";
+
+            _baza.Timovi.Remove(tim);
+            _baza.Mecevi.RemoveAll(m => m.TimA == nazivTima || m.TimB == nazivTima);
+            PreracunajTabelu();
+            _repo.Sacuvaj(_baza);
+            return "OK";
+        }
+
         public string DodajIgraca(string nazivTima, string ime, string prezime, string nadimak, string uloga, double kda)
         {
             if (string.IsNullOrWhiteSpace(ime) || string.IsNullOrWhiteSpace(nadimak))
@@ -54,6 +68,24 @@ namespace BusinessLogic
             });
             _repo.Sacuvaj(_baza);
             return "OK";
+        }
+
+        public string ObrisiIgraca(string nadimak)
+        {
+            if (string.IsNullOrWhiteSpace(nadimak)) return "Nije izabran nijedan igrač.";
+
+            foreach (var tim in _baza.Timovi)
+            {
+                var igrac = tim.Igraci.FirstOrDefault(i => i.Nadimak.Equals(nadimak, StringComparison.OrdinalIgnoreCase));
+                if (igrac != null)
+                {
+                    tim.Igraci.Remove(igrac);
+                    _repo.Sacuvaj(_baza);
+                    return "OK";
+                }
+            }
+
+            return "Igrač nije pronađen.";
         }
 
         public List<Igrac> PretraziIgrace(string pojam)
